@@ -11,7 +11,7 @@ import re
 import sys
 import json
 import time
-import pinyin
+import stat
 import plistlib
 import ccl_bplist
 from mac_alias import Bookmark
@@ -91,6 +91,8 @@ def ParseFinderPlist(MRUFile):
                 blob = item["file-bookmark"]
             elif "file-data" in item:
                 blob = item["file-data"]["_CFURLAliasData"]
+            else:
+                continue
             itemLink = BLOBParser_human(blob)
             # exclude / path
             if itemLink == "/":
@@ -169,46 +171,56 @@ def ParseMSOfficePlist(MRUFile):
     return paths
 
 
-def checkFileList(fileList):
-    newFileList = []
-    excludedFolderList = os.environ["ExcludedFolders"].split(":") if os.environ["ExcludedFolders"] else []
-    excludedFilesList = os.environ["ExcludedFiles"].split(":") if os.environ["ExcludedFiles"] else []
-    for filePath in fileList:
-        if not filePath or not os.path.exists(filePath):
+def checked_items(paths):
+    # 文件按设备和 inode 排除，兼容链接；目录按路径边界排除。
+    excluded = set()
+    for path in os.getenv("ExcludedFiles", "").split(":"):
+        if not path:
             continue
-        fileExclude = False
-        for exFilePath in excludedFilesList:
-            exFilePath = os.path.expanduser(exFilePath)
-            # 检测是否为文件路径
-            if not os.path.isfile(exFilePath):
-                break
-            if os.path.samefile(filePath, exFilePath):
-                fileExclude = True
-                break
-        for exFolderPath in excludedFolderList:
-            exFolderPath = os.path.expanduser(exFolderPath)
-            # 检测是否为文件夹路径
-            if not os.path.isdir(exFolderPath):
-                continue
-            # change "/xxx/xx" to "/xxx/xx/"
-            # for distinguish "/xxx/xx" and "/xxx/xx x/xx"
-            exFolderPath = os.path.join(exFolderPath, "")
-            # change "/xxx/xx" to "/xxx/xx/" for comparing exFolderPath "/xxx/xx/" and filePath "/xxx/xx"
-            fileFullPath = (filePath + "/") if os.path.isdir(filePath) else filePath
-            if fileFullPath.startswith(exFolderPath):
-                fileExclude = True
-                break
-        if not fileExclude:
-            newFileList.append(filePath)
-    return newFileList
+        try:
+            info = os.stat(os.path.expanduser(path))
+        except (OSError, ValueError, UnicodeError):
+            continue
+        if stat.S_ISREG(info.st_mode):
+            excluded.add((info.st_dev, info.st_ino))
+    folders = []
+    for path in os.getenv("ExcludedFolders", "").split(":"):
+        if not path:
+            continue
+        path = os.path.expanduser(path)
+        if os.path.isdir(path):
+            folders.append(os.path.join(path, ""))
+    seen = set()
+    for path in paths:
+        if not path or path in seen:
+            continue
+        seen.add(path)
+        if folders and os.path.join(path, "").startswith(tuple(folders)):
+            continue
+        try:
+            info = os.stat(path)
+        except (OSError, ValueError, UnicodeError):
+            continue
+        if (info.st_dev, info.st_ino) not in excluded:
+            yield path, info.st_mtime
 
 
-# convert "abc你好def" to "abc ni hao def"
+# 仅使用原词表的首个无声调读音，首次遇到汉字才加载。
+_readings = None
+
+
 def convert2Pinyin(filename):
-    # convert "你好" to " ni hao "
-    def c2p(matchObj):
-        return " " + pinyin.get(matchObj.group(), format="strip", delimiter=" ") + " "
-    # replace chinese character with pinyin
+    def c2p(match):
+        global _readings
+        if _readings is None:
+            table = os.path.join(os.path.dirname(__file__), "pinyin", "Mandarin.dat")
+            with open(table, "rb") as source:
+                _readings = dict(line.split(b"\t", 1) for line in source.read().splitlines())
+        words = []
+        for char in match.group():
+            raw = _readings.get(("%X" % ord(char)).encode("ascii"))
+            words.append(raw.split()[0][:-1].lower().decode("utf8") if raw else char)
+        return " " + " ".join(words) + " "
     return re.sub(u'[\u4e00-\u9fff]+', c2p, filename)
 
 
@@ -237,7 +249,6 @@ if __name__ == '__main__':
         else:
             continue
         allItemsLinkList.extend(itemsLinkList or [])
-    allItemsLinkList = checkFileList(allItemsLinkList)
 
     # use current app to open recent documents of current app
     currentAppPath = os.getenv("currentAppPath")
@@ -246,11 +257,7 @@ if __name__ == '__main__':
     else:
         result = {"items": []}
 
-    for n, item in enumerate(allItemsLinkList):
-        # remove records of file not exist
-        if not os.path.exists(item):
-            continue
-        modifiedTimeSecNum = os.path.getmtime(item)
+    for item, modifiedTimeSecNum in checked_items(allItemsLinkList):
         modifiedTime = time.strftime("%m-%d %H:%M", time.localtime(modifiedTimeSecNum))
         filename = os.path.basename(item)
         temp = {

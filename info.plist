@@ -232,21 +232,20 @@
 				<key>runningsubtext</key>
 				<string></string>
 				<key>script</key>
-				<string># python -O xxx.py, run
-# python xxx.py, debug
-
-macOSVersion=$(sw_vers -productVersion | cut -d '.' -f 1,2)
-function version { echo "$@" | awk -F. '{ printf("%d%03d%03d%03d\n", $1,$2,$3,$4); }'; }
-
-if [ $(version $macOSVersion) -le $(version "10.12") ]; then
-    /usr/bin/python -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl"
-elif [ $(version $macOSVersion) -lt $(version "12.3") ]; then
-    /usr/bin/python -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl2"
-elif [ $(version $macOSVersion) -lt $(version "14.0") ]; then
-    /usr/bin/python3 -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl2"
-else
-    /usr/bin/python3 -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentApplications.sfl3"
-fi</string>
+				<string># 仅解析一次系统版本，保留旧版 macOS 的 Python 和记录格式。
+v=$(sw_vers -productVersion) || exit 1
+major=${v%%.*}
+minor=${v#*.}
+minor=${minor%%.*}
+py=/usr/bin/python3
+if (( major &lt; 12 || (major == 12 &amp;&amp; minor &lt; 3) )); then py=/usr/bin/python; fi
+ext=sfl3
+if (( major &lt; 14 )); then ext=sfl2; fi
+if (( major == 10 &amp;&amp; minor &lt;= 12 )); then ext=sfl; fi
+root="$HOME/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList"
+file="$root.RecentApplications.$ext"
+exec "$py" -S -O main.py "$file"
+</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -339,18 +338,20 @@ fi</string>
 				<key>runningsubtext</key>
 				<string></string>
 				<key>script</key>
-				<string>macOSVersion=$(sw_vers -productVersion | cut -d '.' -f 1,2)
-function version { echo "$@" | awk -F. '{ printf("%d%03d%03d%03d\n", $1,$2,$3,$4); }'; }
-
-if [ $(version $macOSVersion) -le $(version "10.12") ]; then
-    /usr/bin/python -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl"
-elif [ $(version $macOSVersion) -lt $(version "12.3") ]; then
-    /usr/bin/python -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl2"
-elif [ $(version $macOSVersion) -lt $(version "14.0") ]; then
-    /usr/bin/python3 -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl2"
-else
-    /usr/bin/python3 -O main.py "${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl3"
-fi</string>
+				<string># 仅解析一次系统版本，保留旧版 macOS 的 Python 和记录格式。
+v=$(sw_vers -productVersion) || exit 1
+major=${v%%.*}
+minor=${v#*.}
+minor=${minor%%.*}
+py=/usr/bin/python3
+if (( major &lt; 12 || (major == 12 &amp;&amp; minor &lt; 3) )); then py=/usr/bin/python; fi
+ext=sfl3
+if (( major &lt; 14 )); then ext=sfl2; fi
+if (( major == 10 &amp;&amp; minor &lt;= 12 )); then ext=sfl; fi
+root="$HOME/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList"
+file="$root.RecentDocuments.$ext"
+exec "$py" -S -O main.py "$file"
+</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -428,14 +429,19 @@ fi</string>
 				<key>runningsubtext</key>
 				<string></string>
 				<key>script</key>
-				<string>macOSVersion=$(sw_vers -productVersion | cut -d '.' -f 1,2)
-function version { echo "$@" | awk -F. '{ printf("%d%03d%03d%03d\n", $1,$2,$3,$4); }'; }
-
-if [ $(version $macOSVersion) -lt $(version "12.3") ]; then
-    /usr/bin/python -O main.py "${HOME}/Library/Preferences/com.apple.finder.plist"
-else
-    /usr/bin/python3 -O main.py "${HOME}/Library/Preferences/com.apple.finder.plist"
-fi
+				<string># 仅解析一次系统版本，保留旧版 macOS 的 Python 和记录格式。
+v=$(sw_vers -productVersion) || exit 1
+major=${v%%.*}
+minor=${v#*.}
+minor=${minor%%.*}
+py=/usr/bin/python3
+if (( major &lt; 12 || (major == 12 &amp;&amp; minor &lt; 3) )); then py=/usr/bin/python; fi
+ext=sfl3
+if (( major &lt; 14 )); then ext=sfl2; fi
+if (( major == 10 &amp;&amp; minor &lt;= 12 )); then ext=sfl; fi
+root="$HOME/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList"
+file="$HOME/Library/Preferences/com.apple.finder.plist"
+exec "$py" -S -O main.py "$file"
 </string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
@@ -537,49 +543,37 @@ fi
 				<key>runningsubtext</key>
 				<string></string>
 				<key>script</key>
-				<string>
-# check macos version
-macOSVersion=$(sw_vers -productVersion | cut -d '.' -f 1,2)
-
-function version { echo "$@" | awk -F. '{ printf("%d%03d%03d%03d\n", $1,$2,$3,$4); }'; }
-
-if [ $(version $macOSVersion) -le $(version "10.12") ]; then
-    MRUfileExt="sfl"
-elif [ $(version $macOSVersion) -lt $(version "14.00") ]; then
-    MRUfileExt="sfl2"
-else
-    MRUfileExt="sfl3"
+				<string># 仅解析一次系统版本，保留旧版 macOS 的 Python 和记录格式。
+v=$(sw_vers -productVersion) || exit 1
+major=${v%%.*}
+minor=${v#*.}
+minor=${minor%%.*}
+py=/usr/bin/python3
+if (( major &lt; 12 || (major == 12 &amp;&amp; minor &lt; 3) )); then py=/usr/bin/python; fi
+ext=sfl3
+if (( major &lt; 14 )); then ext=sfl2; fi
+if (( major == 10 &amp;&amp; minor &lt;= 12 )); then ext=sfl; fi
+root="$HOME/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList"
+front=$(/usr/bin/osascript -e 'set targetApp to path to frontmost application' -e 'return (id of application (targetApp as text)) &amp; tab &amp; POSIX path of targetApp') || exit 1
+appID=${front%%$'\t'*}
+currentAppPath=${front#*$'\t'}
+export currentAppPath="${currentAppPath%/}"
+case "$appID" in
+    com.apple.finder) file="$HOME/Library/Preferences/com.apple.finder.plist" ;;
+    com.microsoft.Word|com.microsoft.Powerpoint|com.microsoft.Excel)
+        file="$HOME/Library/Containers/$appID/Data/Library/Preferences/$appID.securebookmarks.plist" ;;
+    com.sublimetext.3)
+        dir="$HOME/Library/Application Support/Sublime Text 3/Local"
+        file="$dir/Auto Save Session.sublime_session"
+        [[ -f "$file" ]] || file="$dir/Session.sublime_session" ;;
+    *) file="$root.ApplicationRecentDocuments/$appID.$ext" ;;
+esac
+if [[ ! -f "$file" ]]; then
+    echo '{"items":[{"title":"None Recent Record for the foremost app","subtitle":"(*´･д･)?"}]}'
+    exit 0
 fi
-
-# check app
-currentAppID=$(osascript -e "tell application (path to frontmost application as text) to get id")
-
-export currentAppPath=$(osascript -e 'tell application "Finder" to get text 1 thru -2 of POSIX path of (path to frontmost application)')
-if [ "${currentAppID}" = "com.apple.finder" ]; then
-    MRUfile="${HOME}/Library/Preferences/com.apple.finder.plist"
-elif [ "${currentAppID}" = "com.microsoft.Word" ] || [ "${currentAppID}" = "com.microsoft.Powerpoint" ] || [ "${currentAppID}" = "com.microsoft.Excel" ] ; then
-    MRUfile="${HOME}/Library/Containers/${currentAppID}/Data/Library/Preferences/${currentAppID}.securebookmarks.plist"
-elif [ "${currentAppID}" = "com.sublimetext.3" ]; then
-    AutoSaveSessionFile="${HOME}/Library/Application Support/Sublime Text 3/Local/Auto Save Session.sublime_session"
-    if [ -f "$AutoSaveSessionFile" ]; then
-        MRUfile="$AutoSaveSessionFile"
-    else
-        MRUfile="${HOME}/Library/Application Support/Sublime Text 3/Local/Session.sublime_session"
-    fi
-else
-    MRUfile="${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/${currentAppID}.${MRUfileExt}"
-fi
-
-
-if [ -f "${MRUfile}" ]; then
-    if [ $(version $macOSVersion) -lt $(version "12.3") ]; then
-        /usr/bin/python -O main.py "${MRUfile}"
-    else
-        /usr/bin/python3 -O main.py "${MRUfile}"
-    fi
-else
-    echo '{"items": [{"title": "None Recent Record for the foremost app","subtitle": "(*´･д･)?"}]}'
-fi</string>
+exec "$py" -S -O main.py "$file"
+</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -651,50 +645,25 @@ fi</string>
 				<key>runningsubtext</key>
 				<string></string>
 				<key>script</key>
-				<string>
-# check macos version
-macOSVersion=$(sw_vers -productVersion | cut -d '.' -f 1,2)
-
-function version { echo "$@" | awk -F. '{ printf("%d%03d%03d%03d\n", $1,$2,$3,$4); }'; }
-
-if [ $(version $macOSVersion) -le $(version "10.12") ]; then
-    MRUfileExt="sfl"
-elif [ $(version $macOSVersion) -lt $(version "14.00") ]; then
-    MRUfileExt="sfl2"
-else
-    MRUfileExt="sfl3"
-fi
-
-# check app
-# currentAppID=$(osascript -e "tell application (path to frontmost application as text) to get id")
-currentAppID="com.microsoft.VSCode"
-# export currentAppPath=$(osascript -e 'tell application "Finder" to get text 1 thru -2 of POSIX path of (path to frontmost application)')
+				<string># 仅解析一次系统版本，保留旧版 macOS 的 Python 和记录格式。
+v=$(sw_vers -productVersion) || exit 1
+major=${v%%.*}
+minor=${v#*.}
+minor=${minor%%.*}
+py=/usr/bin/python3
+if (( major &lt; 12 || (major == 12 &amp;&amp; minor &lt; 3) )); then py=/usr/bin/python; fi
+ext=sfl3
+if (( major &lt; 14 )); then ext=sfl2; fi
+if (( major == 10 &amp;&amp; minor &lt;= 12 )); then ext=sfl; fi
+root="$HOME/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList"
 export currentAppPath="/Applications/Visual Studio Code.app"
-if [ "${currentAppID}" = "com.apple.finder" ]; then
-    MRUfile="${HOME}/Library/Preferences/com.apple.finder.plist"
-elif [ "${currentAppID}" = "com.microsoft.Word" ] || [ "${currentAppID}" = "com.microsoft.Powerpoint" ] || [ "${currentAppID}" = "com.microsoft.Excel" ] ; then
-    MRUfile="${HOME}/Library/Containers/${currentAppID}/Data/Library/Preferences/${currentAppID}.securebookmarks.plist"
-elif [ "${currentAppID}" = "com.sublimetext.3" ]; then
-    AutoSaveSessionFile="${HOME}/Library/Application Support/Sublime Text 3/Local/Auto Save Session.sublime_session"
-    if [ -f "$AutoSaveSessionFile" ]; then
-        MRUfile="$AutoSaveSessionFile"
-    else
-        MRUfile="${HOME}/Library/Application Support/Sublime Text 3/Local/Session.sublime_session"
-    fi
-else
-    MRUfile="${HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/${currentAppID}.${MRUfileExt}"
+file="$root.ApplicationRecentDocuments/com.microsoft.VSCode.$ext"
+if [[ ! -f "$file" ]]; then
+    echo '{"items":[{"title":"None Recent Record for the foremost app","subtitle":"(*´･д･)?"}]}'
+    exit 0
 fi
-
-
-if [ -f "${MRUfile}" ]; then
-    if [ $(version $macOSVersion) -lt $(version "12.3") ]; then
-        /usr/bin/python -O main.py "${MRUfile}"
-    else
-        /usr/bin/python3 -O main.py "${MRUfile}"
-    fi
-else
-    echo '{"items": [{"title": "None Recent Record for the foremost app","subtitle": "(*´･д･)?"}]}'
-fi</string>
+exec "$py" -S -O main.py "$file"
+</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -752,103 +721,103 @@ fi</string>
 		<key>242EA50D-B03A-4278-A412-B4AFC16AC51F</key>
 		<dict>
 			<key>xpos</key>
-			<real>90</real>
+			<real>90.0</real>
 			<key>ypos</key>
-			<real>515</real>
+			<real>515.0</real>
 		</dict>
 		<key>30D86D1A-D4A8-4B08-8574-CBF2835E4A96</key>
 		<dict>
 			<key>note</key>
 			<string>Foremost App's Recent Documents</string>
 			<key>xpos</key>
-			<real>255</real>
+			<real>255.0</real>
 			<key>ypos</key>
-			<real>690</real>
+			<real>690.0</real>
 		</dict>
 		<key>52A9E327-10AF-4FA5-B6D8-8FA26DC6C19C</key>
 		<dict>
 			<key>xpos</key>
-			<real>80</real>
+			<real>80.0</real>
 			<key>ypos</key>
-			<real>690</real>
+			<real>690.0</real>
 		</dict>
 		<key>53BF5810-7308-4550-A1C3-92DC01964658</key>
 		<dict>
 			<key>xpos</key>
-			<real>100</real>
+			<real>100.0</real>
 			<key>ypos</key>
-			<real>365</real>
+			<real>365.0</real>
 		</dict>
 		<key>5459E1D5-34AA-4E81-AAC7-8D52C4077AE9</key>
 		<dict>
 			<key>xpos</key>
-			<real>100</real>
+			<real>100.0</real>
 			<key>ypos</key>
-			<real>205</real>
+			<real>205.0</real>
 		</dict>
 		<key>79D60C12-3480-4744-93FD-5B6AA769F31A</key>
 		<dict>
 			<key>xpos</key>
-			<real>100</real>
+			<real>100.0</real>
 			<key>ypos</key>
-			<real>50</real>
+			<real>50.0</real>
 		</dict>
 		<key>9F8BAD89-AA36-49E3-AC08-2F634A88C595</key>
 		<dict>
 			<key>xpos</key>
-			<real>700</real>
+			<real>700.0</real>
 			<key>ypos</key>
-			<real>50</real>
+			<real>50.0</real>
 		</dict>
 		<key>A46BBC3D-A323-49F8-90F1-A58975C5AF06</key>
 		<dict>
 			<key>xpos</key>
-			<real>475</real>
+			<real>475.0</real>
 			<key>ypos</key>
-			<real>420</real>
+			<real>420.0</real>
 		</dict>
 		<key>B4CFDC4F-AF3F-47C2-8100-476F7E6FF72E</key>
 		<dict>
 			<key>note</key>
 			<string>Recent Apps</string>
 			<key>xpos</key>
-			<real>270</real>
+			<real>270.0</real>
 			<key>ypos</key>
-			<real>50</real>
+			<real>50.0</real>
 		</dict>
 		<key>B6340DCC-2D0D-4367-BAC9-C1D922545CB0</key>
 		<dict>
 			<key>note</key>
 			<string>Recent Folders</string>
 			<key>xpos</key>
-			<real>270</real>
+			<real>270.0</real>
 			<key>ypos</key>
-			<real>365</real>
+			<real>365.0</real>
 		</dict>
 		<key>D172CEA8-0DE7-4AA2-BBDA-7819B2252316</key>
 		<dict>
 			<key>note</key>
 			<string>Recent Documents</string>
 			<key>xpos</key>
-			<real>270</real>
+			<real>270.0</real>
 			<key>ypos</key>
-			<real>205</real>
+			<real>205.0</real>
 		</dict>
 		<key>D18D2ED7-42CA-45C3-B69D-C9759BD2679B</key>
 		<dict>
 			<key>xpos</key>
-			<real>465</real>
+			<real>465.0</real>
 			<key>ypos</key>
-			<real>595</real>
+			<real>595.0</real>
 		</dict>
 		<key>FEEBCB26-E74C-411D-9DC4-B8E92B0A9DA8</key>
 		<dict>
 			<key>note</key>
 			<string>Foremost App's Recent Documents</string>
 			<key>xpos</key>
-			<real>265</real>
+			<real>265.0</real>
 			<key>ypos</key>
-			<real>515</real>
+			<real>515.0</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
